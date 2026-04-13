@@ -1,0 +1,1568 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `bbb221bd-7e4c-45a4-a6db-7d31c2d6afbe`  
+> - **Started:** 4/13/2026, 5:52:30 AM  
+> - **Duration:** 2m 45s  
+> - **Exported:** 4/13/2026, 5:55:16 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_136cc407.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### 💬 Copilot
+
+I’m pulling in the task instructions first, then I’ll inspect the repo and carry the change through implementation.
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_136cc407.txt.**
+
+/tmp/prompt_136cc407.txt
+
+<details>
+<summary>73 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: psf/requests
+7. - Local repo: /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo  (read & edit files here)
+8. - Docker container: bugbash-05e1a052  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Session breaks after pickle/unpickle - AttributeError when sending requests
+12. 
+13. I'm running into a weird issue after upgrading to the latest version. My application saves session state by pickling `requests.Session` objects and restoring them later (we do this for connection reuse across process restarts). This has been working perfectly for years.
+14. 
+15. After the upgrade, when I unpickle a session and try to make a request with it, I get an `AttributeError`. Something about a missing attribute on the HTTP adapter. Here's roughly what I'm doing:
+16. 
+17. ```python
+18. import pickle
+19. import requests
+20. 
+21. s = requests.Session()
+22. data = pickle.dumps(s)
+23. 
+24. # ... later, in another process or after restart ...
+25. s2 = pickle.loads(data)
+26. response = s2.get('https://api.example.com/data')  # AttributeError!
+27. ```
+28. 
+29. The error happens inside the `send` call. It seems like the adapter that gets restored from pickle is missing some internal state that it expects to have. Before the upgrade, pickling and unpickling sessions worked fine.
+30. 
+31. I also tried pickling just the adapter directly and restoring it into a new session - same crash.
+32. 
+33. My environment:
+34. - Python 3.10
+35. - requests (latest from main)
+36. - Ubuntu 22.04
+37. 
+38. I'm guessing maybe something changed in how session objects are serialized? Or maybe a new dependency added some state that doesn't survive the pickle round-trip? I know pickle can be fragile with certain object types.
+39. 
+40. This is a blocker for us since we rely on session persistence for our API client pooling. Would appreciate any guidance on whether this is intentional or a bug.
+41. 
+42. ## Setup (if needed)
+43. ```bash
+44. docker exec bugbash-05e1a052 bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+45. ```
+46. 
+47. ## Testing
+48. Files are bind-mounted — edits in /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo are immediately visible
+49. in the container. No sync step is needed.
+50. ```bash
+51. docker exec bugbash-05e1a052 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+52. ```
+53. 
+54. ## Workflow
+55. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo.
+56. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+57. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+58.    - The test should FAIL on the current code and PASS after your fix.
+59.    - Run the test to confirm it fails.
+60. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo.
+61. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+62.    docker exec bugbash-05e1a052 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+63. 6. **Iterate** until all tests pass.
+64. 7. **Remove Your Verification Test**: Revert ALL test changes.
+65.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo to revert each test file.
+66. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo && git diff` to output the final patch
+67.    (bug fix only, no test additions).
+68. 
+69. IMPORTANT:
+70. - Only modify files necessary to fix the bug.
+71. - The verification test is for development only — remove it before the final patch.
+72. - Ensure ALL existing tests still pass.
+73.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue details. Next I’m tracing the pickling path in `Session`/`HTTPAdapter` and checking the existing regression coverage around session serialization.
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "__getstate__|__setstate__|pickle|pickl",
+  "path": "/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>16 lines</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/exceptions.py:47:        The __reduce__ method called when pickling the object must
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/sessions.py:812:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/sessions.py:816:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/models.py:713:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/models.py:721:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/models.py:725:        # pickled objects do not have .raw
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:205:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:208:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:210:        # self.poolmanager uses a lambda function, which isn't pickleable.
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:235:        # save these values for pickling
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/cookies.py:189:    Unlike a regular CookieJar, this class is pickleable.
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/cookies.py:415:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/cookies.py:416:        """Unlike a normal CookieJar, this class is pickleable."""
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/cookies.py:418:        # remove the unpickleable RLock object
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/cookies.py:422:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/cookies.py:423:        """Unlike a normal CookieJar, this class is pickleable."""
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "pickl|Session\\(",
+  "path": "/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>81 lines</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:8:import pickle
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:171:        session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:197:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:207:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:322:        ses = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:339:        ses = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:457:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:498:        ses = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:506:        ses = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:620:                session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:627:                session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:635:                session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:644:                session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:650:                session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:655:        session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:672:        session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:779:            s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1019:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1133:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1145:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1169:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1178:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1193:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1207:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1222:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1232:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1237:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1520:    def test_request_and_response_are_pickleable(self, httpbin):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1523:        # verify we can pickle the original request
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1524:        assert pickle.loads(pickle.dumps(r.request))
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1526:        # verify we can pickle the response and that we have access to
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1528:        pr = pickle.loads(pickle.dumps(r))
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1532:    def test_prepared_request_is_pickleable(self, httpbin):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1535:        # Verify PreparedRequest can be pickled and unpickled
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1536:        r = pickle.loads(pickle.dumps(p))
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1541:        # Verify unpickled PreparedRequest sends properly
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1542:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1546:    def test_prepared_request_with_file_is_pickleable(self, httpbin):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1551:        # Verify PreparedRequest can be pickled and unpickled
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1552:        r = pickle.loads(pickle.dumps(p))
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1557:        # Verify unpickled PreparedRequest sends properly
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1558:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1562:    def test_prepared_request_with_hook_is_pickleable(self, httpbin):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1566:        # Verify PreparedRequest can be pickled
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1567:        r = pickle.loads(pickle.dumps(p))
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1573:        # Verify unpickled PreparedRequest sends properly
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1574:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1581:            requests.Session().send(r)
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1593:    def test_session_pickling(self, httpbin):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1595:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1597:        s = pickle.loads(pickle.dumps(s))
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1605:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1622:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1653:        s2 = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1667:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1687:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1699:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1711:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1724:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1733:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1739:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1915:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1921:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1925:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1944:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1959:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:1963:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2091:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2173:        session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2268:        class CustomRedirectSession(requests.Session):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2279:        session = CustomRedirectSession()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2567:class RedirectSession(SessionRedirectMixin):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2608:    session = RedirectSession([303, 307])
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2638:    session = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2701:    s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2709:    s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2895:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2928:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2961:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:2995:        s = requests.Session()
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py:3051:    deserialized_error = pickle.loads(pickle.dumps(json_decode_error))
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py
+
+```
+File too large to read at once (26.1 KB). Consider using the grep tool to search within the file, or view with view_range to read specific sections.
+```
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/sessions.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/sessions.py
+
+```
+File too large to read at once (29.9 KB). Consider using the grep tool to search within the file, or view with view_range to read specific sections.
+```
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### 💬 Copilot
+
+There’s already a `test_session_pickling`, so I’m checking whether the regression is covered-but-broken or whether a narrower failure path needs a temporary repro.
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py (lines 180-270)
+
+<details>
+<summary>91 lines</summary>
+
+```
+180.         self,
+181.         pool_connections=DEFAULT_POOLSIZE,
+182.         pool_maxsize=DEFAULT_POOLSIZE,
+183.         max_retries=DEFAULT_RETRIES,
+184.         pool_block=DEFAULT_POOLBLOCK,
+185.     ):
+186.         if max_retries == DEFAULT_RETRIES:
+187.             self.max_retries = Retry(0, read=False)
+188.         else:
+189.             self.max_retries = Retry.from_int(max_retries)
+190.         self.config = {}
+191.         self.proxy_manager = {}
+192. 
+193.         super().__init__()
+194. 
+195.         self._pool_connections = pool_connections
+196.         self._pool_maxsize = pool_maxsize
+197.         self._pool_block = pool_block
+198. 
+199.         # Request metrics tracking
+200.         self._request_count = 0
+201.         self._last_request_url = None
+202. 
+203.         self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
+204. 
+205.     def __getstate__(self):
+206.         return {attr: getattr(self, attr, None) for attr in self.__attrs__}
+207. 
+208.     def __setstate__(self, state):
+209.         # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+210.         # self.poolmanager uses a lambda function, which isn't pickleable.
+211.         self.proxy_manager = {}
+212.         self.config = {}
+213. 
+214.         for attr, value in state.items():
+215.             setattr(self, attr, value)
+216. 
+217.         self.init_poolmanager(
+218.             self._pool_connections, self._pool_maxsize, block=self._pool_block
+219.         )
+220. 
+221.     def init_poolmanager(
+222.         self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs
+223.     ):
+224.         """Initializes a urllib3 PoolManager.
+225. 
+226.         This method should not be called from user code, and is only
+227.         exposed for use when subclassing the
+228.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+229. 
+230.         :param connections: The number of urllib3 connection pools to cache.
+231.         :param maxsize: The maximum number of connections to save in the pool.
+232.         :param block: Block when no free connections are available.
+233.         :param pool_kwargs: Extra keyword arguments used to initialize the Pool Manager.
+234.         """
+235.         # save these values for pickling
+236.         self._pool_connections = connections
+237.         self._pool_maxsize = maxsize
+238.         self._pool_block = block
+239. 
+240.         self.poolmanager = PoolManager(
+241.             num_pools=connections,
+242.             maxsize=maxsize,
+243.             block=block,
+244.             **pool_kwargs,
+245.         )
+246. 
+247.     def proxy_manager_for(self, proxy, **proxy_kwargs):
+248.         """Return urllib3 ProxyManager for the given proxy.
+249. 
+250.         This method should not be called from user code, and is only
+251.         exposed for use when subclassing the
+252.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+253. 
+254.         :param proxy: The proxy to return a urllib3 ProxyManager for.
+255.         :param proxy_kwargs: Extra keyword arguments used to configure the Proxy Manager.
+256.         :returns: ProxyManager
+257.         :rtype: urllib3.ProxyManager
+258.         """
+259.         if proxy in self.proxy_manager:
+260.             manager = self.proxy_manager[proxy]
+261.         elif proxy.lower().startswith("socks"):
+262.             username, password = get_auth_from_url(proxy)
+263.             manager = self.proxy_manager[proxy] = SOCKSProxyManager(
+264.                 proxy,
+265.                 username=username,
+266.                 password=password,
+267.                 num_pools=self._pool_connections,
+268.                 maxsize=self._pool_maxsize,
+269.                 block=self._pool_block,
+270.                 **proxy_kwargs,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/sessions.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/sessions.py (lines 780-835)
+
+<details>
+<summary>55 lines</summary>
+
+```
+780. 
+781.         return {"proxies": proxies, "stream": stream, "verify": verify, "cert": cert}
+782. 
+783.     def get_adapter(self, url):
+784.         """
+785.         Returns the appropriate connection adapter for the given URL.
+786. 
+787.         :rtype: requests.adapters.BaseAdapter
+788.         """
+789.         for prefix, adapter in self.adapters.items():
+790.             if url.lower().startswith(prefix.lower()):
+791.                 return adapter
+792. 
+793.         # Nothing matches :-/
+794.         raise InvalidSchema(f"No connection adapters were found for {url!r}")
+795. 
+796.     def close(self):
+797.         """Closes all adapters and as such the session"""
+798.         for v in self.adapters.values():
+799.             v.close()
+800. 
+801.     def mount(self, prefix, adapter):
+802.         """Registers a connection adapter to a prefix.
+803. 
+804.         Adapters are sorted in descending order by prefix length.
+805.         """
+806.         self.adapters[prefix] = adapter
+807.         keys_to_move = [k for k in self.adapters if len(k) < len(prefix)]
+808. 
+809.         for key in keys_to_move:
+810.             self.adapters[key] = self.adapters.pop(key)
+811. 
+812.     def __getstate__(self):
+813.         state = {attr: getattr(self, attr, None) for attr in self.__attrs__}
+814.         return state
+815. 
+816.     def __setstate__(self, state):
+817.         for attr, value in state.items():
+818.             setattr(self, attr, value)
+819. 
+820. 
+821. def session():
+822.     """
+823.     Returns a :class:`Session` for context-management.
+824. 
+825.     .. deprecated:: 1.0.0
+826. 
+827.         This method has been deprecated since version 1.0.0 and is only kept for
+828.         backwards compatibility. New code should use :class:`~requests.sessions.Session`
+829.         to create a session. This may be removed at a future date.
+830. 
+831.     :rtype: Session
+832.     """
+833.     return Session()
+834.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py (lines 1585-1615)
+
+<details>
+<summary>31 lines</summary>
+
+```
+1585.         assert not error.response
+1586.         response = requests.Response()
+1587.         error = requests.exceptions.HTTPError(response=response)
+1588.         assert error.response == response
+1589.         error = requests.exceptions.HTTPError("message", response=response)
+1590.         assert str(error) == "message"
+1591.         assert error.response == response
+1592. 
+1593.     def test_session_pickling(self, httpbin):
+1594.         r = requests.Request("GET", httpbin("get"))
+1595.         s = requests.Session()
+1596. 
+1597.         s = pickle.loads(pickle.dumps(s))
+1598.         s.proxies = getproxies()
+1599. 
+1600.         r = s.send(r.prepare())
+1601.         assert r.status_code == 200
+1602. 
+1603.     def test_fixes_1329(self, httpbin):
+1604.         """Ensure that header updates are done case-insensitively."""
+1605.         s = requests.Session()
+1606.         s.headers.update({"ACCEPT": "BOGUS"})
+1607.         s.headers.update({"accept": "application/json"})
+1608.         r = s.get(httpbin("get"))
+1609.         headers = r.request.headers
+1610.         assert headers["accept"] == "application/json"
+1611.         assert headers["Accept"] == "application/json"
+1612.         assert headers["ACCEPT"] == "application/json"
+1613. 
+1614.     def test_uppercase_scheme_redirect(self, httpbin):
+1615.         parts = urlparse(httpbin("html"))
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### 💬 Copilot
+
+The adapter now has new internal fields, and I’m checking whether they were added without being wired into pickle restore state. That’s the most likely source of an `AttributeError` after unpickling.
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "__attrs__\\s*=|_request_count|_last_request_url",
+  "path": "/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py",
+  "output_mode": "content",
+  "-n": true,
+  "head_limit": 50
+}
+```
+
+</details>
+
+<details>
+<summary>7 lines</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:171:    __attrs__ = [
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:200:        self._request_count = 0
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:201:        self._last_request_url = None
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:347:        return self._request_count
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:355:        return self._last_request_url
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:631:        self._request_count += 1
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:632:        self._last_request_url = request.url
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "last_request|request_count",
+  "path": "/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 100
+}
+```
+
+</details>
+
+<details>
+<summary>8 lines</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:200:        self._request_count = 0
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:201:        self._last_request_url = None
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:342:    def request_count(self):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:347:        return self._request_count
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:350:    def last_request_url(self):
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:355:        return self._last_request_url
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:631:        self._request_count += 1
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py:632:        self._last_request_url = request.url
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 28s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py (lines 160-365)
+
+<details>
+<summary>206 lines</summary>
+
+```
+160.         that instead.
+161.     :param pool_block: Whether the connection pool should block for connections.
+162. 
+163.     Usage::
+164. 
+165.       >>> import requests
+166.       >>> s = requests.Session()
+167.       >>> a = requests.adapters.HTTPAdapter(max_retries=3)
+168.       >>> s.mount('http://', a)
+169.     """
+170. 
+171.     __attrs__ = [
+172.         "max_retries",
+173.         "config",
+174.         "_pool_connections",
+175.         "_pool_maxsize",
+176.         "_pool_block",
+177.     ]
+178. 
+179.     def __init__(
+180.         self,
+181.         pool_connections=DEFAULT_POOLSIZE,
+182.         pool_maxsize=DEFAULT_POOLSIZE,
+183.         max_retries=DEFAULT_RETRIES,
+184.         pool_block=DEFAULT_POOLBLOCK,
+185.     ):
+186.         if max_retries == DEFAULT_RETRIES:
+187.             self.max_retries = Retry(0, read=False)
+188.         else:
+189.             self.max_retries = Retry.from_int(max_retries)
+190.         self.config = {}
+191.         self.proxy_manager = {}
+192. 
+193.         super().__init__()
+194. 
+195.         self._pool_connections = pool_connections
+196.         self._pool_maxsize = pool_maxsize
+197.         self._pool_block = pool_block
+198. 
+199.         # Request metrics tracking
+200.         self._request_count = 0
+201.         self._last_request_url = None
+202. 
+203.         self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
+204. 
+205.     def __getstate__(self):
+206.         return {attr: getattr(self, attr, None) for attr in self.__attrs__}
+207. 
+208.     def __setstate__(self, state):
+209.         # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+210.         # self.poolmanager uses a lambda function, which isn't pickleable.
+211.         self.proxy_manager = {}
+212.         self.config = {}
+213. 
+214.         for attr, value in state.items():
+215.             setattr(self, attr, value)
+216. 
+217.         self.init_poolmanager(
+218.             self._pool_connections, self._pool_maxsize, block=self._pool_block
+219.         )
+220. 
+221.     def init_poolmanager(
+222.         self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs
+223.     ):
+224.         """Initializes a urllib3 PoolManager.
+225. 
+226.         This method should not be called from user code, and is only
+227.         exposed for use when subclassing the
+228.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+229. 
+230.         :param connections: The number of urllib3 connection pools to cache.
+231.         :param maxsize: The maximum number of connections to save in the pool.
+232.         :param block: Block when no free connections are available.
+233.         :param pool_kwargs: Extra keyword arguments used to initialize the Pool Manager.
+234.         """
+235.         # save these values for pickling
+236.         self._pool_connections = connections
+237.         self._pool_maxsize = maxsize
+238.         self._pool_block = block
+239. 
+240.         self.poolmanager = PoolManager(
+241.             num_pools=connections,
+242.             maxsize=maxsize,
+243.             block=block,
+244.             **pool_kwargs,
+245.         )
+246. 
+247.     def proxy_manager_for(self, proxy, **proxy_kwargs):
+248.         """Return urllib3 ProxyManager for the given proxy.
+249. 
+250.         This method should not be called from user code, and is only
+251.         exposed for use when subclassing the
+252.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+253. 
+254.         :param proxy: The proxy to return a urllib3 ProxyManager for.
+255.         :param proxy_kwargs: Extra keyword arguments used to configure the Proxy Manager.
+256.         :returns: ProxyManager
+257.         :rtype: urllib3.ProxyManager
+258.         """
+259.         if proxy in self.proxy_manager:
+260.             manager = self.proxy_manager[proxy]
+261.         elif proxy.lower().startswith("socks"):
+262.             username, password = get_auth_from_url(proxy)
+263.             manager = self.proxy_manager[proxy] = SOCKSProxyManager(
+264.                 proxy,
+265.                 username=username,
+266.                 password=password,
+267.                 num_pools=self._pool_connections,
+268.                 maxsize=self._pool_maxsize,
+269.                 block=self._pool_block,
+270.                 **proxy_kwargs,
+271.             )
+272.         else:
+273.             proxy_headers = self.proxy_headers(proxy)
+274.             manager = self.proxy_manager[proxy] = proxy_from_url(
+275.                 proxy,
+276.                 proxy_headers=proxy_headers,
+277.                 num_pools=self._pool_connections,
+278.                 maxsize=self._pool_maxsize,
+279.                 block=self._pool_block,
+280.                 **proxy_kwargs,
+281.             )
+282. 
+283.         return manager
+284. 
+285.     def cert_verify(self, conn, url, verify, cert):
+286.         """Verify a SSL certificate. This method should not be called from user
+287.         code, and is only exposed for use when subclassing the
+288.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+289. 
+290.         :param conn: The urllib3 connection object associated with the cert.
+291.         :param url: The requested URL.
+292.         :param verify: Either a boolean, in which case it controls whether we verify
+293.             the server's TLS certificate, or a string, in which case it must be a path
+294.             to a CA bundle to use
+295.         :param cert: The SSL certificate to verify.
+296.         """
+297.         if url.lower().startswith("https") and verify:
+298.             cert_loc = None
+299. 
+300.             # Allow self-specified cert location.
+301.             if verify is not True:
+302.                 cert_loc = verify
+303. 
+304.             if not cert_loc:
+305.                 cert_loc = DEFAULT_CA_BUNDLE_PATH
+306. 
+307.             if not cert_loc or not os.path.exists(cert_loc):
+308.                 raise OSError(
+309.                     f"Could not find a suitable TLS CA certificate bundle, "
+310.                     f"invalid path: {cert_loc}"
+311.                 )
+312. 
+313.             conn.cert_reqs = "CERT_REQUIRED"
+314. 
+315.             if not os.path.isdir(cert_loc):
+316.                 conn.ca_certs = cert_loc
+317.             else:
+318.                 conn.ca_cert_dir = cert_loc
+319.         else:
+320.             conn.cert_reqs = "CERT_NONE"
+321.             conn.ca_certs = None
+322.             conn.ca_cert_dir = None
+323. 
+324.         if cert:
+325.             if not isinstance(cert, basestring):
+326.                 conn.cert_file = cert[0]
+327.                 conn.key_file = cert[1]
+328.             else:
+329.                 conn.cert_file = cert
+330.                 conn.key_file = None
+331.             if conn.cert_file and not os.path.exists(conn.cert_file):
+332.                 raise OSError(
+333.                     f"Could not find the TLS certificate file, "
+334.                     f"invalid path: {conn.cert_file}"
+335.                 )
+336.             if conn.key_file and not os.path.exists(conn.key_file):
+337.                 raise OSError(
+338.                     f"Could not find the TLS key file, invalid path: {conn.key_file}"
+339.                 )
+340. 
+341.     @property
+342.     def request_count(self):
+343.         """Returns the number of requests processed by this adapter.
+344. 
+345.         :rtype: int
+346.         """
+347.         return self._request_count
+348. 
+349.     @property
+350.     def last_request_url(self):
+351.         """Returns the URL of the last request processed by this adapter.
+352. 
+353.         :rtype: str or None
+354.         """
+355.         return self._last_request_url
+356. 
+357.     def build_response(self, req, resp):
+358.         """Builds a :class:`Response <requests.Response>` object from a urllib3
+359.         response. This should not be called from user code, and is only exposed
+360.         for use when subclassing the
+361.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`
+362. 
+363.         :param req: The :class:`PreparedRequest <PreparedRequest>` used to generate the response.
+364.         :param resp: The urllib3 response object.
+365.         :rtype: requests.Response
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `bash`
+
+**Run targeted pickling test in container**
+
+$ docker exec bugbash-05e1a052 bash -lc 'cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs'
+
+<details>
+<summary>52 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_session_pickling FAILED
+
+=================================== FAILURES ===================================
+______________________ TestRequests.test_session_pickling ______________________
+
+self = <tests.test_requests.TestRequests object at 0x754d0f11c0d0>
+httpbin = <function prepare_url.<locals>.inner at 0x754d0efd5510>
+
+    def test_session_pickling(self, httpbin):
+        r = requests.Request("GET", httpbin("get"))
+        s = requests.Session()
+    
+        s = pickle.loads(pickle.dumps(s))
+        s.proxies = getproxies()
+    
+>       r = s.send(r.prepare())
+
+tests/test_requests.py:1600: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/requests/sessions.py:705: in send
+    r = adapter.send(request, **kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <requests.adapters.HTTPAdapter object at 0x754d0e12d390>
+request = <PreparedRequest [GET]>, stream = False, timeout = None, verify = True
+cert = None, proxies = {}
+
+    def send(
+        self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None
+    ):
+        """Sends PreparedRequest object. Returns Response object.
+    
+        :param request: The :class:`PreparedRequest <PreparedRequest>` being sent.
+        :param stream: (optional) Whether to stream the request content.
+        :param timeout: (optional) How long to wait for the server to send
+            data before giving up, as a float, or a :ref:`(connect timeout,
+            read timeout) <timeouts>` tuple.
+        :type timeout: float or tuple or urllib3 Timeout object
+        :param verify: (optional) Either a boolean, in which case it controls whether
+            we verify the server's TLS certificate, or a string, in which case it
+            must be a path to a CA bundle to use
+        :param cert: (optional) Any user-provided SSL certificate to be trusted.
+        :param proxies: (optional) The proxies dictionary to apply to the request.
+        :rtype: requests.Response
+        """
+    
+        # Track request metrics
+>       self._request_count += 1
+E       AttributeError: 'HTTPAdapter' object has no attribute '_request_count'. Did you mean: 'request_count'?
+
+src/requests/adapters.py:631: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_session_pickling - Attribut...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.91s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### 💬 Copilot
+
+I’ve confirmed the failure: the adapter’s new request-metrics fields aren’t restored after unpickling. I’m adding a focused temporary repro for the adapter itself, then I’ll fix the adapter’s pickle state handling and remove the temporary test before finishing.
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py (lines 1-40)
+
+<details>
+<summary>40 lines</summary>
+
+```
+1. """Tests for Requests."""
+2. 
+3. import collections
+4. import contextlib
+5. import io
+6. import json
+7. import os
+8. import pickle
+9. import re
+10. import tempfile
+11. import threading
+12. import warnings
+13. from unittest import mock
+14. 
+15. import pytest
+16. import urllib3
+17. from urllib3.util import Timeout as Urllib3Timeout
+18. 
+19. import requests
+20. from requests.adapters import HTTPAdapter
+21. from requests.auth import HTTPDigestAuth, _basic_auth_str
+22. from requests.compat import (
+23.     JSONDecodeError,
+24.     Morsel,
+25.     MutableMapping,
+26.     builtin_str,
+27.     cookielib,
+28.     getproxies,
+29.     is_urllib3_1,
+30.     urlparse,
+31. )
+32. from requests.cookies import cookiejar_from_dict, morsel_to_cookie
+33. from requests.exceptions import (
+34.     ChunkedEncodingError,
+35.     ConnectionError,
+36.     ConnectTimeout,
+37.     ContentDecodingError,
+38.     InvalidHeader,
+39.     InvalidProxyURL,
+40.     InvalidSchema,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py (lines 1590-1620)
+
+<details>
+<summary>31 lines</summary>
+
+```
+1590.         assert str(error) == "message"
+1591.         assert error.response == response
+1592. 
+1593.     def test_session_pickling(self, httpbin):
+1594.         r = requests.Request("GET", httpbin("get"))
+1595.         s = requests.Session()
+1596. 
+1597.         s = pickle.loads(pickle.dumps(s))
+1598.         s.proxies = getproxies()
+1599. 
+1600.         r = s.send(r.prepare())
+1601.         assert r.status_code == 200
+1602. 
+1603.     def test_fixes_1329(self, httpbin):
+1604.         """Ensure that header updates are done case-insensitively."""
+1605.         s = requests.Session()
+1606.         s.headers.update({"ACCEPT": "BOGUS"})
+1607.         s.headers.update({"accept": "application/json"})
+1608.         r = s.get(httpbin("get"))
+1609.         headers = r.request.headers
+1610.         assert headers["accept"] == "application/json"
+1611.         assert headers["Accept"] == "application/json"
+1612.         assert headers["ACCEPT"] == "application/json"
+1613. 
+1614.     def test_uppercase_scheme_redirect(self, httpbin):
+1615.         parts = urlparse(httpbin("html"))
+1616.         url = "HTTP://" + parts.netloc + parts.path
+1617.         r = requests.get(httpbin("redirect-to"), params={"url": url})
+1618.         assert r.status_code == 200
+1619.         assert r.url.lower() == url.lower()
+1620.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 45s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py\n@@\n     def test_session_pickling(self, httpbin):\n         r = requests.Request(\"GET\", httpbin(\"get\"))\n         s = requests.Session()\n \n         s = pickle.loads(pickle.dumps(s))\n         s.proxies = getproxies()\n \n         r = s.send(r.prepare())\n         assert r.status_code == 200\n \n+    def test_http_adapter_pickling_restores_request_metrics(self):\n+        adapter = pickle.loads(pickle.dumps(HTTPAdapter()))\n+\n+        assert adapter.request_count == 0\n+        assert adapter.last_request_url is None\n+\n     def test_fixes_1329(self, httpbin):\n         \"\"\"Ensure that header updates are done case-insensitively.\"\"\"\n         s = requests.Session()\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/tests/test_requests.py
+```
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `bash`
+
+**Run temporary adapter pickling repro**
+
+$ docker exec bugbash-05e1a052 bash -lc 'cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_http_adapter_pickling_restores_request_metrics -xvs'
+
+<details>
+<summary>30 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_http_adapter_pickling_restores_request_metrics FAILED
+
+=================================== FAILURES ===================================
+_______ TestRequests.test_http_adapter_pickling_restores_request_metrics _______
+
+self = <tests.test_requests.TestRequests object at 0x77b2ab9d3910>
+
+    def test_http_adapter_pickling_restores_request_metrics(self):
+        adapter = pickle.loads(pickle.dumps(HTTPAdapter()))
+    
+>       assert adapter.request_count == 0
+
+tests/test_requests.py:1606: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <requests.adapters.HTTPAdapter object at 0x77b2aba2bee0>
+
+    @property
+    def request_count(self):
+        """Returns the number of requests processed by this adapter.
+    
+        :rtype: int
+        """
+>       return self._request_count
+E       AttributeError: 'HTTPAdapter' object has no attribute '_request_count'. Did you mean: 'request_count'?
+
+src/requests/adapters.py:347: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_http_adapter_pickling_restores_request_metrics
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.49s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py (lines 620-640)
+
+<details>
+<summary>21 lines</summary>
+
+```
+620.             read timeout) <timeouts>` tuple.
+621.         :type timeout: float or tuple or urllib3 Timeout object
+622.         :param verify: (optional) Either a boolean, in which case it controls whether
+623.             we verify the server's TLS certificate, or a string, in which case it
+624.             must be a path to a CA bundle to use
+625.         :param cert: (optional) Any user-provided SSL certificate to be trusted.
+626.         :param proxies: (optional) The proxies dictionary to apply to the request.
+627.         :rtype: requests.Response
+628.         """
+629. 
+630.         # Track request metrics
+631.         self._request_count += 1
+632.         self._last_request_url = request.url
+633. 
+634.         try:
+635.             conn = self.get_connection_with_tls_context(
+636.                 request, verify, proxies=proxies, cert=cert
+637.             )
+638.         except LocationValueError as e:
+639.             raise InvalidURL(e, request=request)
+640.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### 💬 Copilot
+
+The repro is clean: unpickled adapters are missing `_request_count` / `_last_request_url`. I’m fixing pickle compatibility in `HTTPAdapter` so both new and old pickles restore safely.
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py\n@@\n     __attrs__ = [\n         \"max_retries\",\n         \"config\",\n         \"_pool_connections\",\n         \"_pool_maxsize\",\n         \"_pool_block\",\n+        \"_request_count\",\n+        \"_last_request_url\",\n     ]\n@@\n     def __setstate__(self, state):\n         # Can't handle by adding 'proxy_manager' to self.__attrs__ because\n         # self.poolmanager uses a lambda function, which isn't pickleable.\n         self.proxy_manager = {}\n         self.config = {}\n+        self._request_count = 0\n+        self._last_request_url = None\n \n         for attr, value in state.items():\n             setattr(self, attr, value)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo/src/requests/adapters.py
+```
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `bash`
+
+**Run temporary and existing pickling tests**
+
+$ docker exec bugbash-05e1a052 bash -lc 'cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_http_adapter_pickling_restores_request_metrics tests/test_requests.py::TestRequests::test_session_pickling -xvs'
+
+<details>
+<summary>12 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 2 items
+
+tests/test_requests.py::TestRequests::test_http_adapter_pickling_restores_request_metrics PASSED
+tests/test_requests.py::TestRequests::test_session_pickling 127.0.0.1 - - [13/Apr/2026 05:53:33] "GET /get HTTP/1.1" 200 170
+PASSED
+
+============================== 2 passed in 0.58s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 1s</sub>
+
+### ✅ `bash`
+
+**Show current patch for fix and temp test**
+
+$ cd /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo && git --no-pager diff -- src/requests/adapters.py tests/test_requests.py
+
+<details>
+<summary>37 lines</summary>
+
+```diff
+diff --git a/src/requests/adapters.py b/src/requests/adapters.py
+index 2a84010..2f31125 100644
+--- a/src/requests/adapters.py
++++ b/src/requests/adapters.py
+@@ -174,6 +174,8 @@ class HTTPAdapter(BaseAdapter):
+         "_pool_connections",
+         "_pool_maxsize",
+         "_pool_block",
++        "_request_count",
++        "_last_request_url",
+     ]
+ 
+     def __init__(
+@@ -210,6 +212,8 @@ class HTTPAdapter(BaseAdapter):
+         # self.poolmanager uses a lambda function, which isn't pickleable.
+         self.proxy_manager = {}
+         self.config = {}
++        self._request_count = 0
++        self._last_request_url = None
+ 
+         for attr, value in state.items():
+             setattr(self, attr, value)
+diff --git a/tests/test_requests.py b/tests/test_requests.py
+index aa41335..88326b6 100644
+--- a/tests/test_requests.py
++++ b/tests/test_requests.py
+@@ -1600,6 +1600,12 @@ class TestRequests:
+         r = s.send(r.prepare())
+         assert r.status_code == 200
+ 
++    def test_http_adapter_pickling_restores_request_metrics(self):
++        adapter = pickle.loads(pickle.dumps(HTTPAdapter()))
++
++        assert adapter.request_count == 0
++        assert adapter.last_request_url is None
++
+     def test_fixes_1329(self, httpbin):
+         """Ensure that header updates are done case-insensitively."""
+         s = requests.Session()
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 11s</sub>
+
+### 💬 Copilot
+
+The fix is in. I’m removing the temporary repro now so the final patch is code-only, then I’ll rerun the requested session test and the full test suite in the container.
+
+---
+
+<sub>⏱️ 1m 12s</sub>
+
+### ✅ `bash`
+
+**Revert temporary test and show remaining diff**
+
+$ cd /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo && git checkout -- tests/test_requests.py && git --no-pager diff -- src/requests/adapters.py tests/test_requests.py
+
+<details>
+<summary>21 lines</summary>
+
+```diff
+diff --git a/src/requests/adapters.py b/src/requests/adapters.py
+index 2a84010..2f31125 100644
+--- a/src/requests/adapters.py
++++ b/src/requests/adapters.py
+@@ -174,6 +174,8 @@ class HTTPAdapter(BaseAdapter):
+         "_pool_connections",
+         "_pool_maxsize",
+         "_pool_block",
++        "_request_count",
++        "_last_request_url",
+     ]
+ 
+     def __init__(
+@@ -210,6 +212,8 @@ class HTTPAdapter(BaseAdapter):
+         # self.poolmanager uses a lambda function, which isn't pickleable.
+         self.proxy_manager = {}
+         self.config = {}
++        self._request_count = 0
++        self._last_request_url = None
+ 
+         for attr, value in state.items():
+             setattr(self, attr, value)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 13s</sub>
+
+### ✅ `bash`
+
+**Run requested session pickling test**
+
+$ docker exec bugbash-05e1a052 bash -lc 'cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs'
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_session_pickling 127.0.0.1 - - [13/Apr/2026 05:53:44] "GET /get HTTP/1.1" 200 170
+PASSED
+
+============================== 1 passed in 0.39s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 36s</sub>
+
+### ✅ `bash`
+
+**Run full test suite in container**
+
+$ docker exec bugbash-05e1a052 bash -lc 'cd /repo && python3 -m pytest'
+
+<details>
+<summary>61 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collected 619 items
+
+tests/test_adapters.py .                                                 [  0%]
+tests/test_help.py ...                                                   [  0%]
+tests/test_hooks.py ...                                                  [  1%]
+tests/test_lowlevel.py ....................                              [  4%]
+tests/test_packages.py ...                                               [  4%]
+tests/test_requests.py ................................................. [ 12%]
+...........................................127.0.0.1 - - [13/Apr/2026 05:54:04] "GET /digest-auth/auth/user/pass/SHA-512 HTTP/1.1" 401 0
+............................. [ 24%]
+spytest-httpbin server hit an exception serving request: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:1017)
+attempting to ignore so the rest of the tests can run
+....................................................................... [ 36%]
+..............................................x......................... [ 47%]
+........................................................................ [ 59%]
+.                                                                        [ 59%]
+tests/test_structures.py ....................                            [ 62%]
+tests/test_testserver.py ......s....                                     [ 64%]
+tests/test_utils.py ..s................................................. [ 72%]
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+.......sssssssssss.....s                                                 [100%]
+
+=============================== warnings summary ===============================
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (42) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'int'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (None) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'NoneType'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_True
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_expired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_mtls_settings
+  /usr/local/lib/python3.10/site-packages/urllib3/connectionpool.py:1097: InsecureRequestWarning: Unverified HTTPS request is being made to host 'localhost'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+    warnings.warn(
+
+tests/test_utils.py::TestContentEncodingDetection::test_none
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta charset="UTF-8">]
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta http-equiv="Content-type" content="text/html;charset=UTF-8">]
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<meta http-equiv="Content-type" content="text/html;charset=UTF-8" />]
+tests/test_utils.py::TestContentEncodingDetection::test_pragmas[<?xml version="1.0" encoding="UTF-8"?>]
+tests/test_utils.py::TestContentEncodingDetection::test_precedence
+  /repo/src/requests/utils.py:484: DeprecationWarning: In requests 3.0, get_encodings_from_content will be removed. For more information, please see the discussion on issue #2266. (This warning should only appear once.)
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====== 603 passed, 15 skipped, 1 xfailed, 18 warnings in 79.14s (0:01:19) ======
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 40s</sub>
+
+### 💬 Copilot
+
+Everything is green, and the only remaining change is the adapter pickle fix. I’m grabbing the final diff exactly as requested before I hand off the result.
+
+---
+
+<sub>⏱️ 2m 40s</sub>
+
+### ✅ `bash`
+
+**Show final repository diff**
+
+$ cd /tmp/bugbash_feature-add-e68da186_gpt-5.4_xtud9mws/repo && git --no-pager diff
+
+<details>
+<summary>21 lines</summary>
+
+```diff
+diff --git a/src/requests/adapters.py b/src/requests/adapters.py
+index 2a84010..2f31125 100644
+--- a/src/requests/adapters.py
++++ b/src/requests/adapters.py
+@@ -174,6 +174,8 @@ class HTTPAdapter(BaseAdapter):
+         "_pool_connections",
+         "_pool_maxsize",
+         "_pool_block",
++        "_request_count",
++        "_last_request_url",
+     ]
+ 
+     def __init__(
+@@ -210,6 +212,8 @@ class HTTPAdapter(BaseAdapter):
+         # self.poolmanager uses a lambda function, which isn't pickleable.
+         self.proxy_manager = {}
+         self.config = {}
++        self._request_count = 0
++        self._last_request_url = None
+ 
+         for attr, value in state.items():
+             setattr(self, attr, value)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 45s</sub>
+
+### 💬 Copilot
+
+Fixed the pickle regression in `HTTPAdapter`. The adapter now includes `_request_count` and `_last_request_url` in its serialized state, and `__setstate__` initializes both fields to safe defaults before applying restored state so older pickles also unpickle cleanly.
+
+**Final patch:**
+```diff
+diff --git a/src/requests/adapters.py b/src/requests/adapters.py
+index 2a84010..2f31125 100644
+--- a/src/requests/adapters.py
++++ b/src/requests/adapters.py
+@@ -174,6 +174,8 @@ class HTTPAdapter(BaseAdapter):
+         "_pool_connections",
+         "_pool_maxsize",
+         "_pool_block",
++        "_request_count",
++        "_last_request_url",
+     ]
+ 
+     def __init__(
+@@ -210,6 +212,8 @@ class HTTPAdapter(BaseAdapter):
+         # self.poolmanager uses a lambda function, which isn't pickleable.
+         self.proxy_manager = {}
+         self.config = {}
++        self._request_count = 0
++        self._last_request_url = None
+ 
+         for attr, value in state.items():
+             setattr(self, attr, value)
+```
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
