@@ -1,0 +1,72 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: psf/requests
+- Local repo: /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo  (read & edit files here)
+- Docker container: bugbash-c6553fdc  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Session breaks after pickle/unpickle - AttributeError when sending requests
+
+I'm running into a weird issue after upgrading to the latest version. My application saves session state by pickling `requests.Session` objects and restoring them later (we do this for connection reuse across process restarts). This has been working perfectly for years.
+
+After the upgrade, when I unpickle a session and try to make a request with it, I get an `AttributeError`. Something about a missing attribute on the HTTP adapter. Here's roughly what I'm doing:
+
+```python
+import pickle
+import requests
+
+s = requests.Session()
+data = pickle.dumps(s)
+
+# ... later, in another process or after restart ...
+s2 = pickle.loads(data)
+response = s2.get('https://api.example.com/data')  # AttributeError!
+```
+
+The error happens inside the `send` call. It seems like the adapter that gets restored from pickle is missing some internal state that it expects to have. Before the upgrade, pickling and unpickling sessions worked fine.
+
+I also tried pickling just the adapter directly and restoring it into a new session - same crash.
+
+My environment:
+- Python 3.10
+- requests (latest from main)
+- Ubuntu 22.04
+
+I'm guessing maybe something changed in how session objects are serialized? Or maybe a new dependency added some state that doesn't survive the pickle round-trip? I know pickle can be fragile with certain object types.
+
+This is a blocker for us since we rely on session persistence for our API client pooling. Would appreciate any guidance on whether this is intentional or a bug.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-c6553fdc bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.

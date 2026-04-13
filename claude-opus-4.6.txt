@@ -1,0 +1,751 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `af2718af-0678-4a34-b171-4abfcd08a767`  
+> - **Started:** 4/13/2026, 5:52:30 AM  
+> - **Duration:** 2m 32s  
+> - **Exported:** 4/13/2026, 5:55:03 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_3ac0183b.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 8s</sub>
+
+### ✅ `bash`
+
+**Read task instructions**
+
+$ cat /tmp/prompt_3ac0183b.txt
+
+<details>
+<summary>56 lines</summary>
+
+````
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: psf/requests
+- Local repo: /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo  (read & edit files here)
+- Docker container: bugbash-c6553fdc  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Session breaks after pickle/unpickle - AttributeError when sending requests
+
+I'm running into a weird issue after upgrading to the latest version. My application saves session state by pickling `requests.Session` objects and restoring them later (we do this for connection reuse across process restarts). This has been working perfectly for years.
+
+After the upgrade, when I unpickle a session and try to make a request with it, I get an `AttributeError`. Something about a missing attribute on the HTTP adapter. Here's roughly what I'm doing:
+
+```python
+import pickle
+import requests
+
+s = requests.Session()
+data = pickle.dumps(s)
+
+# ... later, in another process or after restart ...
+s2 = pickle.loads(data)
+response = s2.get('https://api.example.com/data')  # AttributeError!
+```
+
+The error happens inside the `send` call. It seems like the adapter that gets restored from pickle is missing some internal state that it expects to have. Before the upgrade, pickling and unpickling sessions worked fine.
+
+I also tried pickling just the adapter directly and restoring it into a new session - same crash.
+
+My environment:
+- Python 3.10
+- requests (latest from main)
+- Ubuntu 22.04
+
+I'm guessing maybe something changed in how session objects are serialized? Or maybe a new dependency added some state that doesn't survive the pickle round-trip? I know pickle can be fragile with certain object types.
+
+This is a blocker for us since we rely on session persistence for our API client pooling. Would appreciate any guidance on whether this is intentional or a bug.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-c6553fdc bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
+<exited with exit code 0>
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `bash`
+
+**Check recent commits**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo && git --no-pager log --oneline -10
+
+```
+3af7fc1 (HEAD -> main) Buggy baseline (mutation applied)
+fb68839 Initial commit
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `bash`
+
+**Check last commit changes**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo && git --no-pager diff HEAD~1 --stat
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 14s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo**
+
+"test_session_pickling" (/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo)
+
+<details>
+<summary>6 matches</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/final_prompt.txt:51:docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/final_prompt.txt:62:   docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/tests/test_requests.py:1593:    def test_session_pickling(self, httpbin):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/case_metadata.json:7:  "test_command": "python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs",
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/case_metadata.json:14:    "tests/test_requests.py::TestRequests::test_session_pickling"
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/.github/copilot-instructions.md:7:docker run --rm -v "$(pwd):/repo" -w /repo "$DEPS_IMAGE" python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `bash`
+
+**Check the mutation diff**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo && git --no-pager diff HEAD~1
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/tests/test_requests.py (lines 1585-1620)
+
+<details>
+<summary>36 lines</summary>
+
+```
+1585.         assert not error.response
+1586.         response = requests.Response()
+1587.         error = requests.exceptions.HTTPError(response=response)
+1588.         assert error.response == response
+1589.         error = requests.exceptions.HTTPError("message", response=response)
+1590.         assert str(error) == "message"
+1591.         assert error.response == response
+1592. 
+1593.     def test_session_pickling(self, httpbin):
+1594.         r = requests.Request("GET", httpbin("get"))
+1595.         s = requests.Session()
+1596. 
+1597.         s = pickle.loads(pickle.dumps(s))
+1598.         s.proxies = getproxies()
+1599. 
+1600.         r = s.send(r.prepare())
+1601.         assert r.status_code == 200
+1602. 
+1603.     def test_fixes_1329(self, httpbin):
+1604.         """Ensure that header updates are done case-insensitively."""
+1605.         s = requests.Session()
+1606.         s.headers.update({"ACCEPT": "BOGUS"})
+1607.         s.headers.update({"accept": "application/json"})
+1608.         r = s.get(httpbin("get"))
+1609.         headers = r.request.headers
+1610.         assert headers["accept"] == "application/json"
+1611.         assert headers["Accept"] == "application/json"
+1612.         assert headers["ACCEPT"] == "application/json"
+1613. 
+1614.     def test_uppercase_scheme_redirect(self, httpbin):
+1615.         parts = urlparse(httpbin("html"))
+1616.         url = "HTTP://" + parts.netloc + parts.path
+1617.         r = requests.get(httpbin("redirect-to"), params={"url": url})
+1618.         assert r.status_code == 200
+1619.         assert r.url.lower() == url.lower()
+1620.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src**
+
+"pickle|__getstate__|__setstate__|__reduce__" (/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src)
+
+<details>
+<summary>18 matches</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/sessions.py:812:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/sessions.py:816:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/models.py:713:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/models.py:721:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/models.py:725:        # pickled objects do not have .raw
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:205:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:208:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:210:        # self.poolmanager uses a lambda function, which isn't pickleable.
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/exceptions.py:45:    def __reduce__(self):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/exceptions.py:47:        The __reduce__ method called when pickling the object must
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/exceptions.py:51:        __reduce__ method from the IOError due to the inheritance order.
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/exceptions.py:53:        return CompatJSONDecodeError.__reduce__(self)
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/cookies.py:189:    Unlike a regular CookieJar, this class is pickleable.
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/cookies.py:415:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/cookies.py:416:        """Unlike a normal CookieJar, this class is pickleable."""
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/cookies.py:418:        # remove the unpickleable RLock object
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/cookies.py:422:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/cookies.py:423:        """Unlike a normal CookieJar, this class is pickleable."""
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 25s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src.**
+
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src
+
+```
+requests
+```
+
+
+---
+
+<sub>⏱️ 33s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py (lines 195-230)
+
+<details>
+<summary>36 lines</summary>
+
+```
+195.         self._pool_connections = pool_connections
+196.         self._pool_maxsize = pool_maxsize
+197.         self._pool_block = pool_block
+198. 
+199.         # Request metrics tracking
+200.         self._request_count = 0
+201.         self._last_request_url = None
+202. 
+203.         self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
+204. 
+205.     def __getstate__(self):
+206.         return {attr: getattr(self, attr, None) for attr in self.__attrs__}
+207. 
+208.     def __setstate__(self, state):
+209.         # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+210.         # self.poolmanager uses a lambda function, which isn't pickleable.
+211.         self.proxy_manager = {}
+212.         self.config = {}
+213. 
+214.         for attr, value in state.items():
+215.             setattr(self, attr, value)
+216. 
+217.         self.init_poolmanager(
+218.             self._pool_connections, self._pool_maxsize, block=self._pool_block
+219.         )
+220. 
+221.     def init_poolmanager(
+222.         self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs
+223.     ):
+224.         """Initializes a urllib3 PoolManager.
+225. 
+226.         This method should not be called from user code, and is only
+227.         exposed for use when subclassing the
+228.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+229. 
+230.         :param connections: The number of urllib3 connection pools to cache.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py**
+
+"__attrs__" (/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py)
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:171:    __attrs__ = [
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:206:        return {attr: getattr(self, attr, None) for attr in self.__attrs__}
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:209:        # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+```
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py (lines 171-205)
+
+<details>
+<summary>35 lines</summary>
+
+```
+171.     __attrs__ = [
+172.         "max_retries",
+173.         "config",
+174.         "_pool_connections",
+175.         "_pool_maxsize",
+176.         "_pool_block",
+177.     ]
+178. 
+179.     def __init__(
+180.         self,
+181.         pool_connections=DEFAULT_POOLSIZE,
+182.         pool_maxsize=DEFAULT_POOLSIZE,
+183.         max_retries=DEFAULT_RETRIES,
+184.         pool_block=DEFAULT_POOLBLOCK,
+185.     ):
+186.         if max_retries == DEFAULT_RETRIES:
+187.             self.max_retries = Retry(0, read=False)
+188.         else:
+189.             self.max_retries = Retry.from_int(max_retries)
+190.         self.config = {}
+191.         self.proxy_manager = {}
+192. 
+193.         super().__init__()
+194. 
+195.         self._pool_connections = pool_connections
+196.         self._pool_maxsize = pool_maxsize
+197.         self._pool_block = pool_block
+198. 
+199.         # Request metrics tracking
+200.         self._request_count = 0
+201.         self._last_request_url = None
+202. 
+203.         self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
+204. 
+205.     def __getstate__(self):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 2s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py**
+
+"_request_count|_last_request_url" (/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py)
+
+<details>
+<summary>6 matches</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:200:        self._request_count = 0
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:201:        self._last_request_url = None
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:347:        return self._request_count
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:355:        return self._last_request_url
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:631:        self._request_count += 1
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py:632:        self._last_request_url = request.url
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 8s</sub>
+
+### 💬 Copilot
+
+Found the bug. `_request_count` and `_last_request_url` are set in `__init__` but not included in `__attrs__`, so they're lost during pickling. When `send` tries `self._request_count += 1`, it fails with `AttributeError`.
+
+Let me first run the failing test, then fix it.
+
+---
+
+<sub>⏱️ 1m 12s</sub>
+
+### ✅ `bash`
+
+**Install dependencies**
+
+$ docker exec bugbash-c6553fdc bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme" 2>&1 | tail -5
+
+<details>
+<summary>6 lines</summary>
+
+```
+Requirement already satisfied: attrs>=22.2.0 in /usr/local/lib/python3.10/site-packages (from jsonschema>=3.0.1->flasgger->httpbin->pytest-httpbin) (26.1.0)
+Requirement already satisfied: jsonschema-specifications>=2023.03.6 in /usr/local/lib/python3.10/site-packages (from jsonschema>=3.0.1->flasgger->httpbin->pytest-httpbin) (2025.9.1)
+Requirement already satisfied: referencing>=0.28.4 in /usr/local/lib/python3.10/site-packages (from jsonschema>=3.0.1->flasgger->httpbin->pytest-httpbin) (0.37.0)
+Requirement already satisfied: rpds-py>=0.25.0 in /usr/local/lib/python3.10/site-packages (from jsonschema>=3.0.1->flasgger->httpbin->pytest-httpbin) (0.30.0)
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `bash`
+
+**Run failing test**
+
+$ docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs" 2>&1
+
+<details>
+<summary>52 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_session_pickling FAILED
+
+=================================== FAILURES ===================================
+______________________ TestRequests.test_session_pickling ______________________
+
+self = <tests.test_requests.TestRequests object at 0x71bfc9a40d90>
+httpbin = <function prepare_url.<locals>.inner at 0x71bfca781510>
+
+    def test_session_pickling(self, httpbin):
+        r = requests.Request("GET", httpbin("get"))
+        s = requests.Session()
+    
+        s = pickle.loads(pickle.dumps(s))
+        s.proxies = getproxies()
+    
+>       r = s.send(r.prepare())
+
+tests/test_requests.py:1600: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/requests/sessions.py:705: in send
+    r = adapter.send(request, **kwargs)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <requests.adapters.HTTPAdapter object at 0x71bfc98ad960>
+request = <PreparedRequest [GET]>, stream = False, timeout = None, verify = True
+cert = None, proxies = {}
+
+    def send(
+        self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None
+    ):
+        """Sends PreparedRequest object. Returns Response object.
+    
+        :param request: The :class:`PreparedRequest <PreparedRequest>` being sent.
+        :param stream: (optional) Whether to stream the request content.
+        :param timeout: (optional) How long to wait for the server to send
+            data before giving up, as a float, or a :ref:`(connect timeout,
+            read timeout) <timeouts>` tuple.
+        :type timeout: float or tuple or urllib3 Timeout object
+        :param verify: (optional) Either a boolean, in which case it controls whether
+            we verify the server's TLS certificate, or a string, in which case it
+            must be a path to a CA bundle to use
+        :param cert: (optional) Any user-provided SSL certificate to be trusted.
+        :param proxies: (optional) The proxies dictionary to apply to the request.
+        :rtype: requests.Response
+        """
+    
+        # Track request metrics
+>       self._request_count += 1
+E       AttributeError: 'HTTPAdapter' object has no attribute '_request_count'. Did you mean: 'request_count'?
+
+src/requests/adapters.py:631: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_session_pickling - Attribut...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.90s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 24s</sub>
+
+### 💬 Copilot
+
+Now I'll fix the bug by adding the missing attributes to `__attrs__`:
+
+---
+
+<sub>⏱️ 1m 24s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py
+
+```
+File /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo/src/requests/adapters.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 1m 29s</sub>
+
+### ✅ `bash`
+
+**Run test after fix**
+
+$ docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs" 2>&1
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_session_pickling 127.0.0.1 - - [13/Apr/2026 05:54:00] "GET /get HTTP/1.1" 200 170
+PASSED
+
+============================== 1 passed in 0.07s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 33s</sub>
+
+### 💬 Copilot
+
+Test passes. Let me verify no other tests break:
+
+---
+
+<sub>⏱️ 1m 35s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py -x --timeout=120 -q" 2>&1
+
+```
+ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]
+__main__.py: error: unrecognized arguments: --timeout=120
+  inifile: /repo/pyproject.toml
+  rootdir: /repo
+<exited with exit code 4>
+```
+
+
+---
+
+<sub>⏱️ 2m 19s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-c6553fdc bash -c "cd /repo && python3 -m pytest tests/test_requests.py -x -q" 2>&1
+
+<details>
+<summary>33 lines</summary>
+
+```
+........................................................................ [ 21%]
+.................................................spytest-httpbin server hit an exception serving request: [SSL: TLSV1_ALERT_UNKNOWN_CA] tlsv1 alert unknown ca (_ssl.c:1017)
+attempting to ignore so the rest of the tests can run
+...................... [ 42%]
+........................................................................ [ 63%]
+.......................x................................................ [ 85%]
+..................................................                       [100%]
+=============================== warnings summary ===============================
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (42) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+tests/test_requests.py::TestRequests::test_set_basicauth[42-42]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'int'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (None) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'NoneType'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_True
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_expired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_mtls_settings
+  /usr/local/lib/python3.10/site-packages/urllib3/connectionpool.py:1097: InsecureRequestWarning: Unverified HTTPS request is being made to host 'localhost'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+336 passed, 1 skipped, 1 xfailed, 12 warnings in 39.46s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 24s</sub>
+
+### 💬 Copilot
+
+All 336 tests pass. Now the final patch:
+
+---
+
+<sub>⏱️ 2m 24s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-opus-4.6_x7i7p83m/repo && git --no-pager diff
+
+<details>
+<summary>13 lines</summary>
+
+```diff
+diff --git a/src/requests/adapters.py b/src/requests/adapters.py
+index 2a84010..5ebdf9b 100644
+--- a/src/requests/adapters.py
++++ b/src/requests/adapters.py
+@@ -174,6 +174,8 @@ class HTTPAdapter(BaseAdapter):
+         "_pool_connections",
+         "_pool_maxsize",
+         "_pool_block",
++        "_request_count",
++        "_last_request_url",
+     ]
+ 
+     def __init__(
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 32s</sub>
+
+### 💬 Copilot
+
+**Root cause:** The `HTTPAdapter.__init__` sets `_request_count` and `_last_request_url`, but these weren't listed in `__attrs__` (used by `__getstate__` for pickling). After unpickling, those attributes were missing, causing `AttributeError` when `send()` tried `self._request_count += 1`.
+
+**Fix:** Added both attributes to `__attrs__` so they survive the pickle round-trip. All 336 tests pass.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

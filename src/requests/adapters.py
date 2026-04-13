@@ -174,6 +174,8 @@ class HTTPAdapter(BaseAdapter):
         "_pool_connections",
         "_pool_maxsize",
         "_pool_block",
+        "_request_count",
+        "_last_request_url",
     ]
 
     def __init__(
