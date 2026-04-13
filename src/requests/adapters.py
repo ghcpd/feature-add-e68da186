@@ -210,6 +210,8 @@ class HTTPAdapter(BaseAdapter):
         # self.poolmanager uses a lambda function, which isn't pickleable.
         self.proxy_manager = {}
         self.config = {}
+        self._request_count = 0
+        self._last_request_url = None
 
         for attr, value in state.items():
             setattr(self, attr, value)

@@ -1,0 +1,1049 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `9ef75122-cdea-48c5-830d-3bde85794f40`  
+> - **Started:** 4/13/2026, 5:52:30 AM  
+> - **Duration:** 2m 53s  
+> - **Exported:** 4/13/2026, 5:55:24 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_d90f560a.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 6s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_d90f560a.txt.**
+
+/tmp/prompt_d90f560a.txt
+
+<details>
+<summary>73 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: psf/requests
+7. - Local repo: /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo  (read & edit files here)
+8. - Docker container: bugbash-c42d0235  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Session breaks after pickle/unpickle - AttributeError when sending requests
+12. 
+13. I'm running into a weird issue after upgrading to the latest version. My application saves session state by pickling `requests.Session` objects and restoring them later (we do this for connection reuse across process restarts). This has been working perfectly for years.
+14. 
+15. After the upgrade, when I unpickle a session and try to make a request with it, I get an `AttributeError`. Something about a missing attribute on the HTTP adapter. Here's roughly what I'm doing:
+16. 
+17. ```python
+18. import pickle
+19. import requests
+20. 
+21. s = requests.Session()
+22. data = pickle.dumps(s)
+23. 
+24. # ... later, in another process or after restart ...
+25. s2 = pickle.loads(data)
+26. response = s2.get('https://api.example.com/data')  # AttributeError!
+27. ```
+28. 
+29. The error happens inside the `send` call. It seems like the adapter that gets restored from pickle is missing some internal state that it expects to have. Before the upgrade, pickling and unpickling sessions worked fine.
+30. 
+31. I also tried pickling just the adapter directly and restoring it into a new session - same crash.
+32. 
+33. My environment:
+34. - Python 3.10
+35. - requests (latest from main)
+36. - Ubuntu 22.04
+37. 
+38. I'm guessing maybe something changed in how session objects are serialized? Or maybe a new dependency added some state that doesn't survive the pickle round-trip? I know pickle can be fragile with certain object types.
+39. 
+40. This is a blocker for us since we rely on session persistence for our API client pooling. Would appreciate any guidance on whether this is intentional or a bug.
+41. 
+42. ## Setup (if needed)
+43. ```bash
+44. docker exec bugbash-c42d0235 bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+45. ```
+46. 
+47. ## Testing
+48. Files are bind-mounted — edits in /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo are immediately visible
+49. in the container. No sync step is needed.
+50. ```bash
+51. docker exec bugbash-c42d0235 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+52. ```
+53. 
+54. ## Workflow
+55. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo.
+56. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+57. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+58.    - The test should FAIL on the current code and PASS after your fix.
+59.    - Run the test to confirm it fails.
+60. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo.
+61. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+62.    docker exec bugbash-c42d0235 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs"
+63. 6. **Iterate** until all tests pass.
+64. 7. **Remove Your Verification Test**: Revert ALL test changes.
+65.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo to revert each test file.
+66. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git diff` to output the final patch
+67.    (bug fix only, no test additions).
+68. 
+69. IMPORTANT:
+70. - Only modify files necessary to fix the bug.
+71. - The verification test is for development only — remove it before the final patch.
+72. - Ensure ALL existing tests still pass.
+73.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 10s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src
+
+```
+requests
+```
+
+
+---
+
+<sub>⏱️ 11s</sub>
+
+### ✅ `bash`
+
+**View recent commits**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager log --oneline -10
+
+```
+3af7fc1 (HEAD -> main) Buggy baseline (mutation applied)
+fb68839 Initial commit
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 15s</sub>
+
+### ✅ `bash`
+
+**View diff of the mutation applied**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager diff HEAD~1 HEAD
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 19s</sub>
+
+### ✅ `bash`
+
+**Show what changed in the last commit**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager show HEAD --stat
+
+<details>
+<summary>5 lines</summary>
+
+```
+commit 3af7fc108b7618dea276d008da1f206cbc4f0115 (HEAD -> main)
+Author: Copilot CLI <copilot-cli@github.com>
+Date:   Mon Apr 13 05:52:15 2026 +0000
+
+    Buggy baseline (mutation applied)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `bash`
+
+**Show adapters.py changes in the mutation**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager show HEAD -- src/requests/adapters.py | head -100
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo**
+
+"src/requests/*.py" in /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo
+
+<details>
+<summary>18 matches</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/exceptions.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/compat.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/__init__.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/hooks.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/api.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/status_codes.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/sessions.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/packages.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/certs.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/help.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/structures.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/_internal_utils.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/models.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/utils.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/auth.py
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/__version__.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 27s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests**
+
+"__getstate__|__setstate__|pickle|__reduce__" (/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests)
+
+<details>
+<summary>18 matches</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/exceptions.py:45:    def __reduce__(self):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/exceptions.py:47:        The __reduce__ method called when pickling the object must
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/exceptions.py:51:        __reduce__ method from the IOError due to the inheritance order.
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/exceptions.py:53:        return CompatJSONDecodeError.__reduce__(self)
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/sessions.py:812:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/sessions.py:816:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/models.py:713:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/models.py:721:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/models.py:725:        # pickled objects do not have .raw
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:205:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:208:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:210:        # self.poolmanager uses a lambda function, which isn't pickleable.
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py:189:    Unlike a regular CookieJar, this class is pickleable.
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py:415:    def __getstate__(self):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py:416:        """Unlike a normal CookieJar, this class is pickleable."""
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py:418:        # remove the unpickleable RLock object
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py:422:    def __setstate__(self, state):
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/cookies.py:423:        """Unlike a normal CookieJar, this class is pickleable."""
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 30s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py (lines 195-250)
+
+<details>
+<summary>56 lines</summary>
+
+```
+195.         self._pool_connections = pool_connections
+196.         self._pool_maxsize = pool_maxsize
+197.         self._pool_block = pool_block
+198. 
+199.         # Request metrics tracking
+200.         self._request_count = 0
+201.         self._last_request_url = None
+202. 
+203.         self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
+204. 
+205.     def __getstate__(self):
+206.         return {attr: getattr(self, attr, None) for attr in self.__attrs__}
+207. 
+208.     def __setstate__(self, state):
+209.         # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+210.         # self.poolmanager uses a lambda function, which isn't pickleable.
+211.         self.proxy_manager = {}
+212.         self.config = {}
+213. 
+214.         for attr, value in state.items():
+215.             setattr(self, attr, value)
+216. 
+217.         self.init_poolmanager(
+218.             self._pool_connections, self._pool_maxsize, block=self._pool_block
+219.         )
+220. 
+221.     def init_poolmanager(
+222.         self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs
+223.     ):
+224.         """Initializes a urllib3 PoolManager.
+225. 
+226.         This method should not be called from user code, and is only
+227.         exposed for use when subclassing the
+228.         :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+229. 
+230.         :param connections: The number of urllib3 connection pools to cache.
+231.         :param maxsize: The maximum number of connections to save in the pool.
+232.         :param block: Block when no free connections are available.
+233.         :param pool_kwargs: Extra keyword arguments used to initialize the Pool Manager.
+234.         """
+235.         # save these values for pickling
+236.         self._pool_connections = connections
+237.         self._pool_maxsize = maxsize
+238.         self._pool_block = block
+239. 
+240.         self.poolmanager = PoolManager(
+241.             num_pools=connections,
+242.             maxsize=maxsize,
+243.             block=block,
+244.             **pool_kwargs,
+245.         )
+246. 
+247.     def proxy_manager_for(self, proxy, **proxy_kwargs):
+248.         """Return urllib3 ProxyManager for the given proxy.
+249. 
+250.         This method should not be called from user code, and is only
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 33s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py**
+
+"__attrs__" (/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py)
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:171:    __attrs__ = [
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:206:        return {attr: getattr(self, attr, None) for attr in self.__attrs__}
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:209:        # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+```
+
+
+---
+
+<sub>⏱️ 35s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py (lines 165-205)
+
+<details>
+<summary>41 lines</summary>
+
+```
+165.       >>> import requests
+166.       >>> s = requests.Session()
+167.       >>> a = requests.adapters.HTTPAdapter(max_retries=3)
+168.       >>> s.mount('http://', a)
+169.     """
+170. 
+171.     __attrs__ = [
+172.         "max_retries",
+173.         "config",
+174.         "_pool_connections",
+175.         "_pool_maxsize",
+176.         "_pool_block",
+177.     ]
+178. 
+179.     def __init__(
+180.         self,
+181.         pool_connections=DEFAULT_POOLSIZE,
+182.         pool_maxsize=DEFAULT_POOLSIZE,
+183.         max_retries=DEFAULT_RETRIES,
+184.         pool_block=DEFAULT_POOLBLOCK,
+185.     ):
+186.         if max_retries == DEFAULT_RETRIES:
+187.             self.max_retries = Retry(0, read=False)
+188.         else:
+189.             self.max_retries = Retry.from_int(max_retries)
+190.         self.config = {}
+191.         self.proxy_manager = {}
+192. 
+193.         super().__init__()
+194. 
+195.         self._pool_connections = pool_connections
+196.         self._pool_maxsize = pool_maxsize
+197.         self._pool_block = pool_block
+198. 
+199.         # Request metrics tracking
+200.         self._request_count = 0
+201.         self._last_request_url = None
+202. 
+203.         self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
+204. 
+205.     def __getstate__(self):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 41s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py**
+
+"_request_count|_last_request_url" (/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py)
+
+<details>
+<summary>6 matches</summary>
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:200:        self._request_count = 0
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:201:        self._last_request_url = None
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:347:        return self._request_count
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:355:        return self._last_request_url
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:631:        self._request_count += 1
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py:632:        self._last_request_url = request.url
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### 💬 Copilot
+
+Found the bug. Lines 631-632 in the `send` method use `_request_count` and `_last_request_url`, but these attributes aren't in `__attrs__` and aren't initialized in `__setstate__`, so they're missing after unpickling.
+
+The fix: add these attributes to `__setstate__` (or add them to `__attrs__`). The cleanest fix is to initialize them in `__setstate__`.
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py (lines 208-220)
+
+<details>
+<summary>13 lines</summary>
+
+```
+208.     def __setstate__(self, state):
+209.         # Can't handle by adding 'proxy_manager' to self.__attrs__ because
+210.         # self.poolmanager uses a lambda function, which isn't pickleable.
+211.         self.proxy_manager = {}
+212.         self.config = {}
+213. 
+214.         for attr, value in state.items():
+215.             setattr(self, attr, value)
+216. 
+217.         self.init_poolmanager(
+218.             self._pool_connections, self._pool_maxsize, block=self._pool_block
+219.         )
+220.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### 💬 Copilot
+
+Now let me write a verification test first, then fix the bug:
+
+---
+
+<sub>⏱️ 50s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py (lines 1-50)
+
+<details>
+<summary>50 lines</summary>
+
+```
+1. """Tests for Requests."""
+2. 
+3. import collections
+4. import contextlib
+5. import io
+6. import json
+7. import os
+8. import pickle
+9. import re
+10. import tempfile
+11. import threading
+12. import warnings
+13. from unittest import mock
+14. 
+15. import pytest
+16. import urllib3
+17. from urllib3.util import Timeout as Urllib3Timeout
+18. 
+19. import requests
+20. from requests.adapters import HTTPAdapter
+21. from requests.auth import HTTPDigestAuth, _basic_auth_str
+22. from requests.compat import (
+23.     JSONDecodeError,
+24.     Morsel,
+25.     MutableMapping,
+26.     builtin_str,
+27.     cookielib,
+28.     getproxies,
+29.     is_urllib3_1,
+30.     urlparse,
+31. )
+32. from requests.cookies import cookiejar_from_dict, morsel_to_cookie
+33. from requests.exceptions import (
+34.     ChunkedEncodingError,
+35.     ConnectionError,
+36.     ConnectTimeout,
+37.     ContentDecodingError,
+38.     InvalidHeader,
+39.     InvalidProxyURL,
+40.     InvalidSchema,
+41.     InvalidURL,
+42.     MissingSchema,
+43.     ProxyError,
+44.     ReadTimeout,
+45.     RequestException,
+46.     RetryError,
+47.     Timeout,
+48.     TooManyRedirects,
+49.     UnrewindableBodyError,
+50. )
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 53s</sub>
+
+### ✅ `grep`
+
+**/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py**
+
+"test_session_pickling" (/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py)
+
+```
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py:1593:    def test_session_pickling(self, httpbin):
+```
+
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/tests/test_requests.py (lines 1593-1620)
+
+<details>
+<summary>28 lines</summary>
+
+```
+1593.     def test_session_pickling(self, httpbin):
+1594.         r = requests.Request("GET", httpbin("get"))
+1595.         s = requests.Session()
+1596. 
+1597.         s = pickle.loads(pickle.dumps(s))
+1598.         s.proxies = getproxies()
+1599. 
+1600.         r = s.send(r.prepare())
+1601.         assert r.status_code == 200
+1602. 
+1603.     def test_fixes_1329(self, httpbin):
+1604.         """Ensure that header updates are done case-insensitively."""
+1605.         s = requests.Session()
+1606.         s.headers.update({"ACCEPT": "BOGUS"})
+1607.         s.headers.update({"accept": "application/json"})
+1608.         r = s.get(httpbin("get"))
+1609.         headers = r.request.headers
+1610.         assert headers["accept"] == "application/json"
+1611.         assert headers["Accept"] == "application/json"
+1612.         assert headers["ACCEPT"] == "application/json"
+1613. 
+1614.     def test_uppercase_scheme_redirect(self, httpbin):
+1615.         parts = urlparse(httpbin("html"))
+1616.         url = "HTTP://" + parts.netloc + parts.path
+1617.         r = requests.get(httpbin("redirect-to"), params={"url": url})
+1618.         assert r.status_code == 200
+1619.         assert r.url.lower() == url.lower()
+1620.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 5s</sub>
+
+### ✅ `bash`
+
+**Check original setstate in initial commit**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager show fb68839 -- src/requests/adapters.py | grep -A5 "__setstate__"
+
+<details>
+<summary>7 lines</summary>
+
+```
++    def __setstate__(self, state):
++        # Can't handle by adding 'proxy_manager' to self.__attrs__ because
++        # self.poolmanager uses a lambda function, which isn't pickleable.
++        self.proxy_manager = {}
++        self.config = {}
++
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 9s</sub>
+
+### ✅ `bash`
+
+**Check if these attrs existed in initial commit**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager show fb68839 -- src/requests/adapters.py | grep -n "_request_count\|_last_request"
+
+<details>
+<summary>7 lines</summary>
+
+```
+212:+        self._request_count = 0
+213:+        self._last_request_url = None
+359:+        return self._request_count
+367:+        return self._last_request_url
+643:+        self._request_count += 1
+644:+        self._last_request_url = request.url
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 14s</sub>
+
+### ✅ `bash`
+
+**Show full setstate in initial commit**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager show fb68839 -- src/requests/adapters.py | grep -A20 "__setstate__"
+
+<details>
+<summary>22 lines</summary>
+
+```
++    def __setstate__(self, state):
++        # Can't handle by adding 'proxy_manager' to self.__attrs__ because
++        # self.poolmanager uses a lambda function, which isn't pickleable.
++        self.proxy_manager = {}
++        self.config = {}
++
++        for attr, value in state.items():
++            setattr(self, attr, value)
++
++        self.init_poolmanager(
++            self._pool_connections, self._pool_maxsize, block=self._pool_block
++        )
++
++    def init_poolmanager(
++        self, connections, maxsize, block=DEFAULT_POOLBLOCK, **pool_kwargs
++    ):
++        """Initializes a urllib3 PoolManager.
++
++        This method should not be called from user code, and is only
++        exposed for use when subclassing the
++        :class:`HTTPAdapter <requests.adapters.HTTPAdapter>`.
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### ✅ `bash`
+
+**Check context around lines 212-213 in initial commit**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager show fb68839 -- src/requests/adapters.py | head -n 230 | tail -n 50
+
+<details>
+<summary>51 lines</summary>
+
+```
++    """
++
++    __attrs__ = [
++        "max_retries",
++        "config",
++        "_pool_connections",
++        "_pool_maxsize",
++        "_pool_block",
++    ]
++
++    def __init__(
++        self,
++        pool_connections=DEFAULT_POOLSIZE,
++        pool_maxsize=DEFAULT_POOLSIZE,
++        max_retries=DEFAULT_RETRIES,
++        pool_block=DEFAULT_POOLBLOCK,
++    ):
++        if max_retries == DEFAULT_RETRIES:
++            self.max_retries = Retry(0, read=False)
++        else:
++            self.max_retries = Retry.from_int(max_retries)
++        self.config = {}
++        self.proxy_manager = {}
++
++        super().__init__()
++
++        self._pool_connections = pool_connections
++        self._pool_maxsize = pool_maxsize
++        self._pool_block = pool_block
++
++        # Request metrics tracking
++        self._request_count = 0
++        self._last_request_url = None
++
++        self.init_poolmanager(pool_connections, pool_maxsize, block=pool_block)
++
++    def __getstate__(self):
++        return {attr: getattr(self, attr, None) for attr in self.__attrs__}
++
++    def __setstate__(self, state):
++        # Can't handle by adding 'proxy_manager' to self.__attrs__ because
++        # self.poolmanager uses a lambda function, which isn't pickleable.
++        self.proxy_manager = {}
++        self.config = {}
++
++        for attr, value in state.items():
++            setattr(self, attr, value)
++
++        self.init_poolmanager(
++            self._pool_connections, self._pool_maxsize, block=self._pool_block
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### ✅ `bash`
+
+**Diff between initial commit and HEAD for adapters.py**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager diff fb68839 HEAD -- src/requests/adapters.py
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 32s</sub>
+
+### ✅ `bash`
+
+**Full diff between commits**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager diff fb68839 HEAD
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 42s</sub>
+
+### ✅ `bash`
+
+**Confirm the bug exists**
+
+$ docker exec bugbash-c42d0235 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs 2>&1 | tail -30"
+
+<details>
+<summary>27 lines</summary>
+
+```
+cert = None, proxies = {}
+
+    def send(
+        self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None
+    ):
+        """Sends PreparedRequest object. Returns Response object.
+    
+        :param request: The :class:`PreparedRequest <PreparedRequest>` being sent.
+        :param stream: (optional) Whether to stream the request content.
+        :param timeout: (optional) How long to wait for the server to send
+            data before giving up, as a float, or a :ref:`(connect timeout,
+            read timeout) <timeouts>` tuple.
+        :type timeout: float or tuple or urllib3 Timeout object
+        :param verify: (optional) Either a boolean, in which case it controls whether
+            we verify the server's TLS certificate, or a string, in which case it
+            must be a path to a CA bundle to use
+        :param cert: (optional) Any user-provided SSL certificate to be trusted.
+        :param proxies: (optional) The proxies dictionary to apply to the request.
+        :rtype: requests.Response
+        """
+    
+        # Track request metrics
+>       self._request_count += 1
+E       AttributeError: 'HTTPAdapter' object has no attribute '_request_count'. Did you mean: 'request_count'?
+
+src/requests/adapters.py:631: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_requests.py::TestRequests::test_session_pickling - Attribut...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.89s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 47s</sub>
+
+### 💬 Copilot
+
+Bug confirmed. The fix is to initialize `_request_count` and `_last_request_url` in `__setstate__`:
+
+---
+
+<sub>⏱️ 1m 47s</sub>
+
+### ✅ `edit`
+
+**edit the file at /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py.**
+
+/tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py
+
+```
+File /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo/src/requests/adapters.py updated with changes.
+```
+
+
+---
+
+<sub>⏱️ 1m 53s</sub>
+
+### ✅ `bash`
+
+**Run the pickling test**
+
+$ docker exec bugbash-c42d0235 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_session_pickling -xvs 2>&1 | tail -15"
+
+<details>
+<summary>11 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-8.4.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: httpbin-2.1.0, cov-7.1.0, xdist-3.8.0, mock-3.15.1
+collecting ... collected 1 item
+
+tests/test_requests.py::TestRequests::test_session_pickling 127.0.0.1 - - [13/Apr/2026 05:54:23] "GET /get HTTP/1.1" 200 170
+PASSED
+
+============================== 1 passed in 0.57s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 57s</sub>
+
+### 💬 Copilot
+
+Test passes. Let me also run the broader test suite to make sure nothing else breaks:
+
+---
+
+<sub>⏱️ 1m 58s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-c42d0235 bash -c "cd /repo && python3 -m pytest tests/test_requests.py -x --timeout=60 -q 2>&1 | tail -20"
+
+```
+ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]
+__main__.py: error: unrecognized arguments: --timeout=60
+  inifile: /repo/pyproject.toml
+  rootdir: /repo
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 2m 43s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-c42d0235 bash -c "cd /repo && python3 -m pytest tests/test_requests.py -x -q 2>&1 | tail -20"
+
+<details>
+<summary>17 lines</summary>
+
+```
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:36: DeprecationWarning: Non-string usernames will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (None) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+tests/test_requests.py::TestRequests::test_set_basicauth[None-None]
+  /repo/src/requests/auth.py:46: DeprecationWarning: Non-string passwords will no longer be supported in Requests 3.0.0. Please convert the object you've passed in (<class 'NoneType'>) to a string or bytes object in the near future to avoid problems.
+    warnings.warn(
+
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_True
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_expired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_tls_settings_verify_bundle_unexpired_cert
+tests/test_requests.py::TestPreparingURLs::test_different_connection_pool_for_mtls_settings
+  /usr/local/lib/python3.10/site-packages/urllib3/connectionpool.py:1097: InsecureRequestWarning: Unverified HTTPS request is being made to host 'localhost'. Adding certificate verification is strongly advised. See: https://urllib3.readthedocs.io/en/latest/advanced-usage.html#tls-warnings
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+336 passed, 1 skipped, 1 xfailed, 12 warnings in 39.37s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 46s</sub>
+
+### 💬 Copilot
+
+All 336 tests pass. Now let me output the final patch:
+
+---
+
+<sub>⏱️ 2m 47s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-add-e68da186_claude-sonnet-4.6_2i3pbju2/repo && git --no-pager diff
+
+<details>
+<summary>13 lines</summary>
+
+```diff
+diff --git a/src/requests/adapters.py b/src/requests/adapters.py
+index 2a84010..cabf22a 100644
+--- a/src/requests/adapters.py
++++ b/src/requests/adapters.py
+@@ -210,6 +210,8 @@ class HTTPAdapter(BaseAdapter):
+         # self.poolmanager uses a lambda function, which isn't pickleable.
+         self.proxy_manager = {}
+         self.config = {}
++        self._request_count = 0
++        self._last_request_url = None
+ 
+         for attr, value in state.items():
+             setattr(self, attr, value)
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 53s</sub>
+
+### 💬 Copilot
+
+**Root cause**: `HTTPAdapter.__init__` sets `_request_count` and `_last_request_url` as instance attributes, but `__setstate__` (used during unpickling) didn't initialize them. When `send()` was called on an unpickled adapter, it tried to do `self._request_count += 1`, causing `AttributeError`.
+
+**Fix**: Added `self._request_count = 0` and `self._last_request_url = None` in `__setstate__` to match the initialization in `__init__`.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
